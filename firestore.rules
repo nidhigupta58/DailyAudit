@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - uid: string (required)
+    //   - displayName: string (optional)
+    //   - photoURL: string (optional)
+    //   - startDate: timestamp (required)
+    //
+    // Collection: audits
+    // Document ID: {auditId}
+    // Fields:
+    //   - uid: string (required)
+    //   - date: timestamp (required)
+    //   - didToday: string (required, max 1000 chars)
+    //   - drainedMe: string (required, max 1000 chars)
+    //   - doDifferently: string (required, max 1000 chars)
+    //   - dayNumber: int (required, 1-30)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'startDate']) &&
+             data.uid == request.auth.uid &&
+             data.startDate is timestamp;
+    }
+
+    function isValidAudit(data) {
+      return data.keys().hasAll(['uid', 'date', 'didToday', 'drainedMe', 'doDifferently', 'dayNumber']) &&
+             data.uid == request.auth.uid &&
+             data.date is timestamp &&
+             data.didToday is string && data.didToday.size() <= 1000 &&
+             data.drainedMe is string && data.drainedMe.size() <= 1000 &&
+             data.doDifferently is string && data.doDifferently.size() <= 1000 &&
+             data.dayNumber is int && data.dayNumber >= 1 && data.dayNumber <= 30;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId) && (request.method == 'GET' || isValidUser(request.resource.data));
+    }
+
+    match /audits/{auditId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidAudit(request.resource.data);
+      allow update: if isDocOwner() && isValidAudit(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+  }
+}

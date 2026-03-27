@@ -1,0 +1,40 @@
+{
+  "entities": {
+    "user": {
+      "title": "User Profile",
+      "description": "Private user profile data.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "User ID" },
+        "displayName": { "type": "string", "description": "User's display name" },
+        "photoURL": { "type": "string", "description": "User's photo URL" },
+        "startDate": { "type": "string", "format": "date-time", "description": "When the user started the 30-day challenge" }
+      },
+      "required": ["uid", "startDate"]
+    },
+    "audit": {
+      "title": "Daily Audit",
+      "description": "A single daily audit entry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Owner's User ID" },
+        "date": { "type": "string", "format": "date-time", "description": "Date of the audit" },
+        "didToday": { "type": "string", "description": "What you did today" },
+        "drainedMe": { "type": "string", "description": "What drained you today" },
+        "doDifferently": { "type": "string", "description": "What you will do differently tomorrow" },
+        "dayNumber": { "type": "integer", "description": "The day number in the 30-day challenge (1-30)" }
+      },
+      "required": ["uid", "date", "didToday", "drainedMe", "doDifferently", "dayNumber"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "Private user profiles."
+    },
+    "/audits/{auditId}": {
+      "schema": "audit",
+      "description": "Daily audit entries."
+    }
+  }
+}
